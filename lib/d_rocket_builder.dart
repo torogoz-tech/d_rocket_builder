@@ -101,6 +101,7 @@ export 'src/rest/openapi_document.dart';
 export 'src/rest/openapi_exporter.dart';
 export 'src/rest/openapi_endpoint.dart';
 export 'src/rest/openapi_importer.dart';
+export 'src/shared/codegen_diagnostic.dart';
 
 /// Builder factory for `d_rocket_builder:record`.
 ///

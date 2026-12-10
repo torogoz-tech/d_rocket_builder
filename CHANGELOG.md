@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Future changes will be listed here.
 
+## [2.7.0] — 2026-12-09
+
+### Compatibility
+
+* Aligned generated REST, serializer, ORM, migration, realtime and form
+  contracts with the d_rocket 2.7.0 runtime.
+* Added the 2.7.0 package compatibility and generated-fixture verification
+  workflow.
+
+### Diagnostics
+
+* Added `CodegenDiagnostic` and integrated source context into primary
+  serializer, ORM and REST annotation validation errors.
+
 ## [2.6.1] — 2026-11-22
 
 ### Documentation

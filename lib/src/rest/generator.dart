@@ -4,6 +4,7 @@ import 'package:d_rocket/d_rocket.dart';
 import 'package:d_rocket_builder/src/rest/emitter.dart';
 import 'package:d_rocket_builder/src/rest/parser.dart';
 import 'package:source_gen/source_gen.dart';
+import '../shared/codegen_diagnostic.dart';
 
 /// Generador principal para `@RestClient`: produce un `_$ClassName`
 /// que implementa la clase abstracta anotada.
@@ -24,7 +25,11 @@ class RestClientGenerator extends GeneratorForAnnotation<RestClient> {
   ) async {
     if (element is! ClassElement) {
       throw InvalidGenerationSourceError(
-        '@RestClient can only be applied to classes.',
+        CodegenDiagnostic.fromElement(
+          element,
+          annotation: '@RestClient',
+          message: '@RestClient can only be applied to classes.',
+        ).toString(),
         element: element,
       );
     }

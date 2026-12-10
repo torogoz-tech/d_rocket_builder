@@ -7,6 +7,7 @@ import 'package:source_gen/source_gen.dart';
 
 import '../shared/utils.dart';
 import '../orm/type_support.dart';
+import '../shared/codegen_diagnostic.dart';
 
 /// Annotation name for `SerializableUnion`.
 const _serializableUnionName = 'SerializableUnion';
@@ -41,7 +42,11 @@ class SerializableGenerator extends GeneratorForAnnotation<Serializable> {
   ) {
     if (element is! ClassElement) {
       throw InvalidGenerationSourceError(
-        '@Serializable can only be applied to classes',
+        CodegenDiagnostic.fromElement(
+          element,
+          annotation: '@Serializable',
+          message: '@Serializable can only be applied to classes',
+        ).toString(),
         element: element,
       );
     }

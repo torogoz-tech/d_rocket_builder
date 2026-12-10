@@ -7,6 +7,7 @@ import 'package:d_rocket/d_rocket.dart';
 import 'package:source_gen/source_gen.dart';
 
 import 'type_support.dart';
+import '../shared/codegen_diagnostic.dart';
 
 /// Codegen for `@Table` entities. Emits a per-class
 /// static `EntityMeta entityMeta` plus a
@@ -29,7 +30,11 @@ class TableGenerator extends GeneratorForAnnotation<Table> {
   ) {
     if (element is! ClassElement) {
       throw InvalidGenerationSourceError(
-        '@Table can only be applied to classes.',
+        CodegenDiagnostic.fromElement(
+          element,
+          annotation: '@Table',
+          message: '@Table can only be applied to classes.',
+        ).toString(),
         element: element,
       );
     }
