@@ -12,7 +12,49 @@
 /// discovery logic in isolation.
 library d_rocket_builder.serializer.registry;
 
+import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
+
+/// Finds the annotated union root in [element]'s superclass chain.
+///
+/// The returned record contains the root class and the discriminator field
+/// configured by `@SerializableUnion`. A subtype is considered part of the
+/// union even when an intermediate abstract class exists between it and the
+/// root.
+({ClassElement root, String typeField})? findSerializableUnionRoot(
+  ClassElement element,
+) {
+  ClassElement? current = element;
+  while (current != null) {
+    for (final ElementAnnotation annotation in current.metadata.annotations) {
+      final DartObject? value = annotation.computeConstantValue();
+      final String? typeName = value?.type?.getDisplayString();
+      if (typeName != 'SerializableUnion') continue;
+
+      final String typeField =
+          value?.getField('typeField')?.toStringValue() ?? 'type';
+      return (root: current, typeField: typeField);
+    }
+
+    final InterfaceType? supertype = current.supertype;
+    final InterfaceElement? superElement = supertype?.element;
+    current = superElement is ClassElement ? superElement : null;
+  }
+  return null;
+}
+
+/// Reads the discriminator configured on a serializable subtype.
+String? serializableDiscriminator(ClassElement element) {
+  for (final ElementAnnotation annotation in element.metadata.annotations) {
+    if (annotation.element?.displayName != 'Serializable') continue;
+    final DartObject? value = annotation.computeConstantValue();
+    return value?.getField('discriminator')?.toStringValue() ??
+        value?.getField('rename')?.toStringValue() ??
+        element.displayName;
+  }
+  return null;
+}
 
 /// Returns `true` if [cls] is annotated with `@Serializable` from
 /// `package:d_rocket/d_rocket.dart`.

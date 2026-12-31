@@ -1,5 +1,6 @@
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:build/build.dart';
 import 'package:d_rocket/d_rocket.dart';
@@ -86,6 +87,7 @@ class SerializableGenerator extends GeneratorForAnnotation<Serializable> {
         _readUnknownKeyPolicy(annotation, strictBool);
     final JsonNaming naming = _readNaming(annotation);
     final bool copyWith = _readOptionalBool(annotation, 'copyWith') ?? false;
+    final bool deepCopy = _readOptionalBool(annotation, 'deepCopy') ?? false;
     final bool equality = _readOptionalBool(annotation, 'equality') ?? false;
 
     // Generics: capture the type parameters declared on the class.
@@ -114,6 +116,7 @@ class SerializableGenerator extends GeneratorForAnnotation<Serializable> {
       resolvedDiscriminator: discriminator ?? rename ?? element.displayName,
       typeParameters: typeParameters,
       copyWith: copyWith,
+      deepCopy: deepCopy,
       equality: equality,
     );
   }
@@ -470,7 +473,7 @@ extension ${meta.className}Serializer on ${meta.className} {
 
     return '''
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: non_constant_identifier_names, unused_element, unnecessary_cast
 
 ${meta.className}$typeArgs ${meta.className}FromJson$typeArgs(Map<String, dynamic> json$decodeParams) {
   $guards$fromJsonBody
@@ -501,12 +504,8 @@ $schema
         field.displayName,
         _namingAsString(meta.naming),
       );
-      final String type = _schemaType(field.type);
-      final String format = field.type.element?.name == 'DateTime'
-          ? ", 'format': 'date-time'"
-          : '';
       buffer.writeln(
-        "      '$key': <String, Object?>{'type': '$type'$format},",
+        "      '$key': ${_schemaCode(field.type)},",
       );
     }
     buffer.writeln('    },');
@@ -522,24 +521,67 @@ $schema
     return buffer.toString();
   }
 
-  String _schemaType(DartType type) {
+  String _schemaCode(DartType type) {
+    final bool nullable = type.nullabilitySuffix.name != 'none';
+    final String base = _nonNullableSchemaCode(type);
+    if (!nullable) return base;
+    return "<String, Object?>{'anyOf': <Object?>[$base, "
+        "<String, Object?>{'type': 'null'}]}";
+  }
+
+  String _nonNullableSchemaCode(DartType type) {
     final String? name = type.element?.name;
-    if (type.isDartCoreString || name == 'DateTime' || name == 'Uri') {
-      return 'string';
+    if (type.isDartCoreString) return "<String, Object?>{'type': 'string'}";
+    if (type.isDartCoreBool) return "<String, Object?>{'type': 'boolean'}";
+    if (type.isDartCoreInt) return "<String, Object?>{'type': 'integer'}";
+    if (type.isDartCoreDouble || type.isDartCoreNum || name == 'Decimal') {
+      return "<String, Object?>{'type': 'number'}";
     }
-    if (type.isDartCoreBool) return 'boolean';
-    if (type.isDartCoreInt) return 'integer';
-    if (type.isDartCoreDouble || type.isDartCoreNum) return 'number';
-    if (type.isDartCoreList || type.isDartCoreSet) return 'array';
-    if (type.isDartCoreMap) return 'object';
-    return 'object';
+    if (name == 'DateTime') {
+      return "<String, Object?>{'type': 'string', 'format': 'date-time'}";
+    }
+    if (name == 'Uri') {
+      return "<String, Object?>{'type': 'string', 'format': 'uri'}";
+    }
+    if (type is InterfaceType && type.isDartCoreList) {
+      final String items = type.typeArguments.isEmpty
+          ? '<String, Object?>{}'
+          : _schemaCode(type.typeArguments.single);
+      return "<String, Object?>{'type': 'array', 'items': $items}";
+    }
+    if (type is InterfaceType && type.isDartCoreSet) {
+      final String items = type.typeArguments.isEmpty
+          ? '<String, Object?>{}'
+          : _schemaCode(type.typeArguments.single);
+      return "<String, Object?>{'type': 'array', 'uniqueItems': true, "
+          "'items': $items}";
+    }
+    if (type is InterfaceType && type.isDartCoreMap) {
+      final String value = type.typeArguments.length < 2
+          ? '<String, Object?>{}'
+          : _schemaCode(type.typeArguments[1]);
+      return "<String, Object?>{'type': 'object', "
+          "'additionalProperties': $value}";
+    }
+    if (type.element is EnumElement) {
+      final EnumElement enumElement = type.element! as EnumElement;
+      final String values = enumElement.fields
+          .where((FieldElement field) => field.isEnumConstant)
+          .map((FieldElement field) => "'${field.displayName}'")
+          .join(', ');
+      return "<String, Object?>{'type': 'string', 'enum': <String>[$values]}";
+    }
+    if (name == null || name == 'dynamic' || name == 'Object') {
+      return '<String, Object?>{}';
+    }
+    return "<String, Object?>{r'\$ref': '#/components/schemas/$name'}";
   }
 
   String _renderValueHelpers(
     _ClassMetadata meta,
     List<FieldElement> fields,
   ) {
-    if (!meta.copyWith && !meta.equality) return '';
+    if (!meta.copyWith && !meta.deepCopy && !meta.equality) return '';
     final String typeParameters =
         meta.isGeneric ? '<${meta.typeParameters.join(', ')}>' : '';
     final String classType = '${meta.className}$typeParameters';
@@ -565,6 +607,24 @@ $schema
         buffer.writeln(
           '      $name: identical($name, $sentinelName) '
           '? this.$name : $name as $type,',
+        );
+      }
+      buffer.writeln('    );');
+      buffer.writeln('  }');
+      buffer.writeln('}');
+    }
+
+    if (meta.deepCopy) {
+      buffer.writeln('');
+      buffer.writeln(
+        'extension ${meta.className}DeepCopy$typeParameters on $classType {',
+      );
+      buffer.writeln('  $classType deepCopy() {');
+      buffer.writeln('    return $classType(');
+      for (final FieldElement field in fields) {
+        final String name = field.displayName;
+        buffer.writeln(
+          '      $name: ${_deepCopyExpression(field.type, 'this.$name')},',
         );
       }
       buffer.writeln('    );');
@@ -605,6 +665,72 @@ $schema
       buffer.writeln('}');
     }
     return buffer.toString();
+  }
+
+  String _deepCopyExpression(DartType type, String expression) {
+    final String nullableGuard =
+        type.nullabilitySuffix == NullabilitySuffix.question
+            ? '$expression == null ? null : '
+            : '';
+    final DartType nonNullableType = type;
+    if (nonNullableType is InterfaceType && nonNullableType.isDartCoreList) {
+      final String argument = nonNullableType.typeArguments.isEmpty
+          ? 'Object?'
+          : nonNullableType.typeArguments.single.getDisplayString();
+      final String itemExpression = nonNullableType.typeArguments.isEmpty
+          ? 'item'
+          : _deepCopyExpression(nonNullableType.typeArguments.single, 'item');
+      final String copyExpression = 'List<$argument>.from('
+          '$expression!.map((item) => $itemExpression))';
+      return '$nullableGuard$copyExpression';
+    }
+    if (nonNullableType is InterfaceType && nonNullableType.isDartCoreSet) {
+      final String argument = nonNullableType.typeArguments.isEmpty
+          ? 'Object?'
+          : nonNullableType.typeArguments.single.getDisplayString();
+      final String itemExpression = nonNullableType.typeArguments.isEmpty
+          ? 'item'
+          : _deepCopyExpression(nonNullableType.typeArguments.single, 'item');
+      final String copyExpression = 'Set<$argument>.from('
+          '$expression!.map((item) => $itemExpression))';
+      return '$nullableGuard$copyExpression';
+    }
+    if (nonNullableType is InterfaceType && nonNullableType.isDartCoreMap) {
+      final String key = nonNullableType.typeArguments.length > 0
+          ? nonNullableType.typeArguments[0].getDisplayString()
+          : 'Object?';
+      final String value = nonNullableType.typeArguments.length > 1
+          ? nonNullableType.typeArguments[1].getDisplayString()
+          : 'Object?';
+      final String keyExpression = nonNullableType.typeArguments.length > 0
+          ? _deepCopyExpression(nonNullableType.typeArguments[0], 'entry.key')
+          : 'entry.key';
+      final String valueExpression = nonNullableType.typeArguments.length > 1
+          ? _deepCopyExpression(
+              nonNullableType.typeArguments[1],
+              'entry.value',
+            )
+          : 'entry.value';
+      final String copyExpression = '<$key, $value>{for '
+          '(final MapEntry<$key, $value> entry in $expression!.entries) '
+          '$keyExpression: $valueExpression}';
+      return '$nullableGuard$copyExpression';
+    }
+    if (nonNullableType is InterfaceType &&
+        _hasSerializableAnnotation(nonNullableType.element)) {
+      final String typeCode =
+          nonNullableType.getDisplayString().replaceFirst(RegExp(r'\?$'), '');
+      return '$nullableGuard'
+          'Serializer.fromDynamic<$typeCode>(Serializer.encodeDynamic($expression!))';
+    }
+    return expression;
+  }
+
+  bool _hasSerializableAnnotation(InterfaceElement element) {
+    return element.metadata.annotations.any(
+      (ElementAnnotation annotation) =>
+          annotation.element?.displayName == 'Serializable',
+    );
   }
 
   String _renderRegisterFunction(
@@ -660,6 +786,8 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
 
     final String typeField =
         _readOptionalString(unionAnnotation, 'typeField') ?? 'type';
+    final String unionRootName =
+        _findSerializableUnionRootName(element) ?? meta.className;
 
     return '''
 void register${meta.className}Serializer() {
@@ -668,7 +796,7 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
     fromJson: ${meta.className}FromJson,
     toJson: ${meta.className}ToJson,
   );
-  Serializer.registerUnion<${meta.className}>(
+  Serializer.registerUnion<$unionRootName>(
     typeField: '$typeField',
     discriminator: '${meta.resolvedDiscriminator}',
     fromJson: ${meta.className}FromJson,
@@ -1501,6 +1629,7 @@ class _ClassMetadata {
     required this.resolvedDiscriminator,
     required this.typeParameters,
     required this.copyWith,
+    required this.deepCopy,
     required this.equality,
   });
 
@@ -1517,6 +1646,7 @@ class _ClassMetadata {
   /// classes.
   final List<String> typeParameters;
   final bool copyWith;
+  final bool deepCopy;
   final bool equality;
 
   /// Convenience predicate for the common `if (isGeneric)` checks
@@ -1580,5 +1710,25 @@ ConstantReader? _findSerializableUnionAnnotation(ClassElement element) {
     if (result != null) return result;
   }
 
+  return null;
+}
+
+/// Finds the concrete Dart type that owns a `@SerializableUnion` annotation.
+///
+/// A generated subtype serializer must register under the root type, not
+/// under the subtype type. Otherwise `Serializer.fromDynamic<Root>` cannot
+/// dispatch the discriminator even though every subtype was registered.
+String? _findSerializableUnionRootName(ClassElement element) {
+  ClassElement? current = element;
+  while (current != null) {
+    for (final ElementAnnotation annotation in current.metadata.annotations) {
+      final DartObject? value = annotation.computeConstantValue();
+      final String? typeName = value?.type?.getDisplayString();
+      if (typeName == _serializableUnionName) return current.displayName;
+    }
+    final InterfaceType? supertype = current.supertype;
+    final InterfaceElement? superElement = supertype?.element;
+    current = superElement is ClassElement ? superElement : null;
+  }
   return null;
 }

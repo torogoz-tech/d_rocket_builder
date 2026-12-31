@@ -65,8 +65,9 @@ List<String> _splitWords(String input) {
       // Only insert if the previous upper is not part of a known
       // acronym (heuristic: preceded by two consecutive upper).
       if (prevIsUpper && i >= 2) {
-        final bool prevPrevIsUpper = input[i - 2] == input[i - 2].toUpperCase() &&
-            input[i - 2] != input[i - 2].toLowerCase();
+        final bool prevPrevIsUpper =
+            input[i - 2] == input[i - 2].toUpperCase() &&
+                input[i - 2] != input[i - 2].toLowerCase();
         if (prevPrevIsUpper) {
           buf.write(' ');
         }

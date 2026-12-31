@@ -6,14 +6,12 @@ import 'package:d_rocket_builder/src/rest/parser.dart';
 import 'package:source_gen/source_gen.dart';
 import '../shared/codegen_diagnostic.dart';
 
-/// Generador principal para `@RestClient`: produce un `_$ClassName`
-/// que implementa la clase abstracta anotada.
+/// Main generator for `@RestClient`: emits a `_$ClassName`
+/// implementation for the annotated abstract class.
 ///
-/// Movido desde `d_rest_build/lib/client_builder.dart` ( del
-/// roadmap de d_rocket). El codegen ahora vive en
-/// `d_rocket_builder` y produce código que importa de
-/// `package:d_rocket/d_rocket.dart` (que reexporta `@RestClient`,
-/// `@Route`, `@HttpGet`, etc. — absorbido de `d_rest` 0.1.0).
+/// The code generator now lives in `d_rocket_builder` and emits imports from
+/// `package:d_rocket/d_rocket.dart`, which re-exports `@RestClient`, `@Route`,
+/// `@HttpGet` and the other REST annotations.
 class RestClientGenerator extends GeneratorForAnnotation<RestClient> {
   const RestClientGenerator();
 

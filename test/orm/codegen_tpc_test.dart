@@ -34,7 +34,7 @@ void main() {
     test('a TPC root meta has tpc strategy + isAbstract: true', () {
       // Simulate the codegen's output for a TPC root.
       final EntityMeta root = EntityMeta(
-        tableName: 'animals',  // never used at runtime
+        tableName: 'animals', // never used at runtime
         columns: <ColumnMeta>[],
         insertableColumns: <ColumnMeta>[],
         updatableColumns: <ColumnMeta>[],
@@ -148,12 +148,9 @@ void main() {
 
   group('Fase 5.2.4.1 — codegen TPC: cross-strategy interaction', () {
     test('TPH and TPC and TPT are all distinct', () {
-      expect(InheritanceStrategy.tph,
-          isNot(InheritanceStrategy.tpt));
-      expect(InheritanceStrategy.tpt,
-          isNot(InheritanceStrategy.tpc));
-      expect(InheritanceStrategy.tph,
-          isNot(InheritanceStrategy.tpc));
+      expect(InheritanceStrategy.tph, isNot(InheritanceStrategy.tpt));
+      expect(InheritanceStrategy.tpt, isNot(InheritanceStrategy.tpc));
+      expect(InheritanceStrategy.tph, isNot(InheritanceStrategy.tpc));
     });
 
     test('a TPH child has isAbstract: false (TPH never has abstract roots)',

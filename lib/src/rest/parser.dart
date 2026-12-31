@@ -4,13 +4,10 @@ import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:source_gen/source_gen.dart';
 
-/// Modelos de datos que representan una clase `@RestClient` parseada.
+/// Data models representing a parsed `@RestClient` class.
 ///
-/// Movido desde `d_rest_build/lib/parser.dart` ( del roadmap
-/// de d_rocket). El codegen ahora vive en `d_rocket_builder` y
-/// produce código que importa de `package:d_rocket/d_rocket.dart`
-/// (que reexporta `@RestClient`, `@Route`, `@HttpGet`, `@Body`,
-/// etc. — absorbido de `d_rest` 0.1.0 en esta misma fase).
+/// The codegen now lives in `d_rocket_builder` and emits imports from
+/// `package:d_rocket/d_rocket.dart`, which re-exports the REST annotations.
 class ParsedClient {
   final String className;
   final String baseUrl;
@@ -57,7 +54,18 @@ class ParsedMethod {
   });
 }
 
-enum ParamKind { body, query, path, header, field, part, rawBody, implicit }
+enum ParamKind {
+  body,
+  query,
+  path,
+  header,
+  field,
+  part,
+  rawBody,
+  cancel,
+  progress,
+  implicit,
+}
 
 class ParsedParameter {
   final String name;
@@ -260,7 +268,7 @@ class ClientParser {
       }
     }
 
-    // Detectar retorno: el método retorna Future<T> o FutureOr<T> o nada.
+    // Detect the return type: Future<T>, FutureOr<T> or no return type.
     final DartType returnType = method.returnType;
     final ParsedReturnType parsedReturn = _unwrapFuture(returnType);
 
@@ -338,8 +346,14 @@ class ClientParser {
         case 'RawBody':
           kind = ParamKind.rawBody;
           break;
+        case 'Cancel':
+          kind = ParamKind.cancel;
+          break;
+        case 'Progress':
+          kind = ParamKind.progress;
+          break;
         default:
-          // Otras anotaciones (ej. @Format) se ignoran aquí.
+          // Other annotations (for example, @Format) are ignored here.
           break;
       }
     }

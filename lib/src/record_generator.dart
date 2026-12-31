@@ -41,9 +41,8 @@ class RecordGenerator extends Generator {
       if (!_extendsRecord(cls)) continue;
 
       final className = cls.displayName;
-      final fields = cls.fields
-          .where((f) => !f.isStatic && !f.isPrivate)
-          .toList();
+      final fields =
+          cls.fields.where((f) => !f.isStatic && !f.isPrivate).toList();
 
       if (fields.isEmpty) continue;
       any = true;

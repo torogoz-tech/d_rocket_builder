@@ -127,17 +127,14 @@ class TableGenerator extends GeneratorForAnnotation<Table> {
     }
 
     // Build the column literals for the constructor.
-    final String columnsLiteral =
-        columnSpecs.map(_emitColumnLiteral).join(',\n    ');
+    final String columnsLiteral = _emitColumnListLiteral(columnSpecs);
     final List<_ColumnSpec> insertableSpecs = columnSpecs
         .where((_ColumnSpec s) => !(s.isPrimaryKey && s.isAutoIncrement))
         .toList();
     final List<_ColumnSpec> updatableSpecs =
         columnSpecs.where((_ColumnSpec s) => !s.isPrimaryKey).toList();
-    final String insertableLiteral =
-        insertableSpecs.map(_emitColumnLiteral).join(',\n    ');
-    final String updatableLiteral =
-        updatableSpecs.map(_emitColumnLiteral).join(',\n    ');
+    final String insertableLiteral = _emitColumnListLiteral(insertableSpecs);
+    final String updatableLiteral = _emitColumnListLiteral(updatableSpecs);
 
     // .a: build the `navigations` literal
     // from any `@ForeignKey` columns. Each FK becomes
@@ -259,13 +256,13 @@ extension _$Table$className on $className {
   static final EntityMeta entityMeta = EntityMeta(
     tableName: '$tableName',
     columns: <ColumnMeta>[
-    $columnsLiteral,
+    $columnsLiteral${columnsLiteral.isEmpty ? '' : ','}
     ],
     insertableColumns: <ColumnMeta>[
-    $insertableLiteral,
+    $insertableLiteral${insertableLiteral.isEmpty ? '' : ','}
     ],
     updatableColumns: <ColumnMeta>[
-    $updatableLiteral,
+    $updatableLiteral${updatableLiteral.isEmpty ? '' : ','}
     ],
     primaryKey: ${_emitColumnLiteral(columnSpecs[pkIndex]).replaceAll('\n', '\n  ')},
     primaryKeyIndex: $pkIndex,
@@ -290,6 +287,11 @@ void register${className}EntityMeta() {
   );
 }
 ''';
+  }
+
+  String _emitColumnListLiteral(List<_ColumnSpec> specs) {
+    if (specs.isEmpty) return '';
+    return specs.map(_emitColumnLiteral).join(',\n    ');
   }
 
   /// .b: emit a `_[Class]Navigation` extension
@@ -368,7 +370,7 @@ void register${className}EntityMeta() {
       methods.add(
         '  DbSet<$className> include_$navName() =>\n'
         "      include_<$targetClassName>('$navName', "
-        '$targetClassName.entityMeta);',
+        'EntityRegistry.metaFor($targetClassName));',
       );
     }
     if (methods.isEmpty) return '';
@@ -603,11 +605,16 @@ ${entries.toString().trimRight()}
     //     form is preferred for new code.
     String? foreignTable;
     String? foreignColumn;
+    String? foreignOnDelete;
     bool isForeignKey = false;
     if (spec.foreignKeyAnnotation != null) {
       isForeignKey = true;
       foreignTable = _readString(spec.foreignKeyAnnotation!, 'table');
       foreignColumn = _readString(spec.foreignKeyAnnotation!, 'column');
+      foreignOnDelete = _readEnumByName(
+        spec.foreignKeyAnnotation!,
+        'onDelete',
+      );
     } else if (spec.columnAnnotation != null &&
         _readBool(spec.columnAnnotation!, 'isForeignKey')) {
       isForeignKey = true;
@@ -639,6 +646,7 @@ ${entries.toString().trimRight()}
       isForeignKey: $isForeignKey,
       foreignTable: ${foreignTable == null ? 'null' : "'$foreignTable'"},
       foreignColumn: ${foreignColumn == null ? 'null' : "'$foreignColumn'"},
+      onDelete: OnDeleteAction.${foreignOnDelete ?? 'noAction'},
       isIndexed: $isIndexed,
       isUniqueIndex: $isUniqueIndex,
       indexName: ${indexName == null ? 'null' : "'$indexName'"},
@@ -667,20 +675,11 @@ ${entries.toString().trimRight()}
   String? _readEnumByName(ConstantReader r, String field) {
     final ConstantReader? v = r.peek(field);
     if (v == null || v.isNull) return null;
-    // The `ConstantReader` for an enum value stores
-    // the underlying `DartObject`. The object's `toStringValue()`
-    // gives the enum's `.name` (e.g. `'tph'`, `'none'`).
     try {
-      // The `objectValue` getter exposes the underlying
-      // `DartObject`. Reading its `toStringValue()` gives
-      // the enum's `.name`.
-      // ignore: invalid_use_of_protected_member
-      final Object? dartObj = (v as dynamic).objectValue;
-      if (dartObj == null) return null;
-      // The `toStringValue()` of a `DartObject` representing
-      // an enum returns the enum's `.name` (e.g. `'tph'`).
-      // ignore: invalid_use_of_protected_member
-      return (dartObj as dynamic).toStringValue() as String?;
+      final Revivable revived = v.revive();
+      final String accessor = revived.accessor;
+      final int separator = accessor.lastIndexOf('.');
+      return separator < 0 ? null : accessor.substring(separator + 1);
     } catch (_) {
       return null;
     }

@@ -5,6 +5,7 @@ import 'package:source_gen/source_gen.dart';
 
 import 'form_metadata.dart';
 import 'form_source_writer.dart';
+import '../shared/codegen_diagnostic.dart';
 
 /// Generates a model adapter for classes annotated with [Form].
 class FormGenerator extends GeneratorForAnnotation<Form> {
@@ -18,7 +19,11 @@ class FormGenerator extends GeneratorForAnnotation<Form> {
   ) {
     if (element is! ClassElement) {
       throw InvalidGenerationSourceError(
-        '@Form can only be applied to classes.',
+        formatCodegenDiagnostic(
+          element,
+          annotation: '@Form',
+          message: '@Form can only be applied to classes.',
+        ),
         element: element,
       );
     }

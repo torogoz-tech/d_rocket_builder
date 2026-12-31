@@ -3,6 +3,7 @@ import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:d_rocket/d_rocket.dart';
 import 'package:source_gen/source_gen.dart';
+import '../shared/codegen_diagnostic.dart';
 
 typedef FormFieldMetadata = ({
   FieldElement field,
@@ -23,8 +24,13 @@ class FormMetadata {
   factory FormMetadata.read(ClassElement element) {
     if (element.isAbstract) {
       throw InvalidGenerationSourceError(
-        '@Form cannot be applied to abstract class ${element.displayName}; '
-        'the generated adapter must construct a concrete model.',
+        formatCodegenDiagnostic(
+          element,
+          annotation: '@Form',
+          message: '@Form cannot be applied to abstract class '
+              '${element.displayName}; the generated adapter must construct '
+              'a concrete model.',
+        ),
         element: element,
       );
     }
@@ -57,8 +63,12 @@ class FormMetadata {
 
     if (fields.isEmpty) {
       throw InvalidGenerationSourceError(
-        '@Form on ${element.displayName} requires at least one public '
-        'instance field.',
+        formatCodegenDiagnostic(
+          element,
+          annotation: '@Form',
+          message: '@Form on ${element.displayName} requires at least one '
+              'public instance field.',
+        ),
         element: element,
       );
     }
@@ -70,24 +80,37 @@ class FormMetadata {
       if (item.binding.toSet().length != item.binding.length ||
           item.binding.contains(item.field.displayName)) {
         throw InvalidGenerationSourceError(
-          '@FormField binding on ${element.displayName}.${item.field.displayName} '
-          'must contain unique target fields other than the source field.',
+          formatCodegenDiagnostic(
+            item.field,
+            annotation: '@FormField',
+            message: '@FormField binding on ${element.displayName}.'
+                '${item.field.displayName} must contain unique target fields '
+                'other than the source field.',
+          ),
           element: item.field,
         );
       }
       for (final String target in item.binding) {
         if (!publicFields.contains(target)) {
           throw InvalidGenerationSourceError(
-            'Composite form binding target "$target" does not exist on '
-            '${element.displayName}.',
+            formatCodegenDiagnostic(
+              item.field,
+              annotation: '@FormField',
+              message: 'Composite form binding target "$target" does not '
+                  'exist on ${element.displayName}.',
+            ),
             element: item.field,
           );
         }
         final String? owner = bindingOwners[target];
         if (owner != null) {
           throw InvalidGenerationSourceError(
-            'Composite form binding target "$target" is declared by both '
-            '$owner and ${item.field.displayName}.',
+            formatCodegenDiagnostic(
+              item.field,
+              annotation: '@FormField',
+              message: 'Composite form binding target "$target" is declared '
+                  'by both $owner and ${item.field.displayName}.',
+            ),
             element: item.field,
           );
         }
@@ -105,8 +128,13 @@ class FormMetadata {
         final bool numericValidator = validator.name == 'Range';
         if (stringValidator && baseType != 'String') {
           throw InvalidGenerationSourceError(
-            '@${validator.name} on ${element.displayName}.'
-            '${item.field.displayName} requires String, found $baseType.',
+            formatCodegenDiagnostic(
+              item.field,
+              annotation: '@${validator.name}',
+              message: '@${validator.name} on ${element.displayName}.'
+                  '${item.field.displayName} requires String, found '
+                  '$baseType.',
+            ),
             element: item.field,
           );
         }
@@ -115,8 +143,13 @@ class FormMetadata {
             baseType != 'double' &&
             baseType != 'num') {
           throw InvalidGenerationSourceError(
-            '@Range on ${element.displayName}.${item.field.displayName} '
-            'requires int, double or num, found $baseType.',
+            formatCodegenDiagnostic(
+              item.field,
+              annotation: '@Range',
+              message: '@Range on ${element.displayName}.'
+                  '${item.field.displayName} requires int, double or num, '
+                  'found $baseType.',
+            ),
             element: item.field,
           );
         }
@@ -135,8 +168,13 @@ class FormMetadata {
     }
     if (constructor == null) {
       throw InvalidGenerationSourceError(
-        '@Form on ${element.displayName} requires an unnamed generative '
-        'constructor with named parameters for every public instance field.',
+        formatCodegenDiagnostic(
+          element,
+          annotation: '@Form',
+          message: '@Form on ${element.displayName} requires an unnamed '
+              'generative constructor with named parameters for every public '
+              'instance field.',
+        ),
         element: element,
       );
     }
@@ -148,8 +186,13 @@ class FormMetadata {
       );
       if (!hasNamedParameter) {
         throw InvalidGenerationSourceError(
-          '${element.displayName}.${item.field.displayName} is annotated '
-          'with @FormField but is not an unnamed constructor named parameter.',
+          formatCodegenDiagnostic(
+            item.field,
+            annotation: '@FormField',
+            message: '${element.displayName}.${item.field.displayName} is '
+                'annotated with @FormField but is not an unnamed constructor '
+                'named parameter.',
+          ),
           element: item.field,
         );
       }

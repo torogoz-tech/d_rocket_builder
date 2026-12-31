@@ -1,6 +1,6 @@
 # d_rocket_builder
 
-> **Codegen for the [d_rocket 2.7](https://pub.dev/packages/d_rocket) framework.**
+> **Codegen for the [d_rocket 3.0](https://pub.dev/packages/d_rocket) release line.**
 
 <p align="center">
   <img src="assets/banner.png" alt="d_rocket_builder banner" width="100%">
@@ -10,6 +10,27 @@ This is the **build-time** companion to `d_rocket`. It runs under
 `build_runner` and emits all the wiring you don't want to write by
 hand: serializers, REST clients, ORM metadata, migrations, model-driven forms, and
 the central `initializeD()` registry call.
+
+Generated REST methods can accept a cancellation token directly:
+
+```dart
+@HttpGet('/reports/{id}')
+Future<Report> getReport(
+  @Path('id') String id,
+  @Cancel() CancelToken? cancelToken,
+);
+```
+
+The token is transport metadata and is not sent as request data.
+
+Transfer progress can be declared the same way:
+
+```dart
+@HttpGet('/file')
+Future<List<int>> download(
+  @Progress() RestTransferProgressCallback? onProgress,
+);
+```
 
 ## Builders
 
@@ -35,10 +56,12 @@ Add the builder as a **dev** dependency (it must NOT be in your
 main dependencies — it never ships with the app):
 
 ```yaml
+dependencies:
+  d_rocket: ^3.0.0
+
 dev_dependencies:
-  d_rocket: ^2.7.0
-  d_rocket_builder: ^2.7.0
-  build_runner: ^2.10.3
+  d_rocket_builder: ^3.0.0
+  build_runner: ^2.4.13
 ```
 
 Then fetch and run the generator:
@@ -63,16 +86,16 @@ description: My first d_rocket app
 publish_to: none
 
 environment:
-  sdk: ^3.6.0
+  sdk: ^3.11.5
   flutter: ">=3.10.0"
 
 dependencies:
-  d_rocket: ^2.7.0
-  d_rocket_engine_sqlite: ^2.7.0
+  d_rocket: ^3.0.0
+  d_rocket_engine_sqlite: ^3.0.0
 
 dev_dependencies:
-  d_rocket_builder: ^2.7.0
-  build_runner: ^2.10.3
+  d_rocket_builder: ^3.0.0
+  build_runner: ^2.4.13
 ```
 
 Annotate your models:
@@ -133,6 +156,26 @@ when the generic response class and its concrete model are declared in
 different libraries; the emitted Dart uses the registry import aliases and
 compiles without manual edits.
 
+## Generated value helpers
+
+Use `deepCopy: true` with `@Serializable` when a model should expose a typed
+`deepCopy()` helper in addition to the existing opt-in `copyWith` and equality
+helpers. The generated copy recursively clones lists, sets, maps and nested
+models that are registered with `@Serializable`:
+
+```dart
+@Serializable(copyWith: true, equality: true, deepCopy: true)
+class Account {
+  const Account({required this.id, required this.tags});
+
+  final String id;
+  final List<String> tags;
+}
+```
+
+Scalar values remain unchanged, and the feature is opt-in so existing generated
+models keep their current API.
+
 ## What gets generated
 
 For a class `Foo` annotated with `@Serializable()`:
@@ -170,14 +213,76 @@ For a model `LoginRequest` annotated with `@Form`:
 - Independent output from serializer, REST, ORM and realtime builders.
 
 The complete Forms contract is documented in
-[`doc/RELEASE_2.2.0.md`](doc/RELEASE_2.2.0.md). The observable field and
+[`doc/RELEASE_2.2.0.md`](https://github.com/torogoz-tech/d_rocket_builder/blob/main/doc/RELEASE_2.2.0.md). The observable field and
 `d_rocket_flutter` controller binding additions are documented in the
-[`d_rocket_builder 2.7.0 release guide`](doc/RELEASE_2.7.0.md).
+[`d_rocket_builder 3.0.0 release guide`](https://github.com/torogoz-tech/d_rocket_builder/blob/main/doc/RELEASE_3.0.0.md).
 
-The 2.7.0 release-hardening guide is available at
-[`doc/RELEASE_2.7.0.md`](doc/RELEASE_2.7.0.md); it covers the coordinated
-runtime constraints, generated-fixture validation and the package compatibility
-policy.
+The 3.0 platform contracts are documented in the core package's
+[platform-contract guide](https://github.com/torogoz-tech/d_rocket/blob/main/doc/3.0-platform-contracts.md)
+and the [migration guide](https://github.com/torogoz-tech/d_rocket/blob/main/doc/11-migration-2-x-to-3-0.md).
+They cover generated contracts, state adapters, identity lifecycle and
+published-consumer validation.
+
+The central registry emits `getDrocketTransportContracts()` and the
+`dRocketTransportContracts` list. These versioned REST, SSE, WebSocket and
+Sync manifests are derived from existing annotations and can be consumed by
+release gates, diagnostics and documentation tooling.
+
+## Contract compatibility
+
+The builder package exports `ContractFingerprint` and
+`ContractCompatibilityChecker` for CI release gates. Feed them a generated
+JSON/OpenAPI contract map to detect removed fields, nullability/type changes,
+enum changes and endpoint changes without maintaining a second model language.
+The result is machine-readable through `ContractCompatibilityReport.toJson()`.
+
+The builder also exposes `JsonSchemaImporter` for consuming object definitions
+from JSON Schema 2020-12 documents. It accepts OpenAPI-style
+`components.schemas`, a top-level `schemas` map, or one titled root object and
+normalizes required fields, nullability, formats, enums, arrays and `$ref`
+metadata:
+
+```dart
+final definitions = const JsonSchemaImporter().definitions(document);
+final account = definitions.singleWhere((item) => item.name == 'Account');
+final id = account.properties['id'];
+print(id?.format); // uuid
+```
+
+The importer is an interoperability boundary only. d_rocket annotations remain
+the source of truth for generated code; imported metadata must be reviewed and
+mapped into the application's annotated contracts before generation.
+
+For payload checks in contract tests and release gates, use
+`JsonSchemaValidator`. It validates required properties, unknown properties
+when `additionalProperties` is disabled, nested `$ref` values, nullable
+`anyOf`, arrays, enums, UUIDs, RFC 3339 date-times and decimal numbers or
+decimal strings. Failures retain stable JSON paths and machine-readable codes:
+
+```dart
+const validator = JsonSchemaValidator(openApiDocument);
+final result = validator.validate(payload, schemaName: 'Account');
+if (!result.isValid) {
+  for (final error in result.errors) {
+    print('${error.path}: ${error.code}');
+  }
+}
+```
+
+This validator is intended for contract verification and diagnostics. It does
+not replace generated model deserialization or change the runtime serializer's
+unknown-key policy.
+
+The same check is available to CI and support scripts:
+
+```bash
+dart run tool/validate_json_schema_payload.dart \
+  openapi.json Account payload.json
+```
+
+The command prints `{ "valid": ..., "errors": [...] }` and returns exit code
+`1` when the payload does not satisfy the selected schema, or `64` when its
+arguments are invalid.
 
 For adoption guidance and complete REST, SQLite, forms and realtime examples,
 see the core framework's [use-case guide](https://github.com/torogoz-tech/d_rocket/blob/main/doc/15-use-cases.md).
@@ -199,7 +304,7 @@ Enable them in your `analysis_options.yaml`:
 
 ```yaml
 plugins:
-  d_rocket_lints: ^2.7.0
+  d_rocket_lints: ^3.0.0
 ```
 
 ## CLI tools
@@ -230,7 +335,7 @@ schema. See `d_rocket:migration add --help` for details.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Torogoz Tech.
+MIT — see [LICENSE](https://github.com/torogoz-tech/d_rocket_builder/blob/main/LICENSE). Copyright (c) 2026 Torogoz Tech.
 
 ## Author
 

@@ -3,6 +3,38 @@ import 'package:d_rocket_builder/src/rest/parser.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('generated REST clients suppress diagnostics for optional cache fields',
+      () {
+    final String source = emitClient(
+      ParsedClient(
+        className: 'DiagnosticClient',
+        baseUrl: 'https://generated.example',
+        classPath: '',
+        classHeaders: const <String, String>{},
+        classTimeout: null,
+        methods: <ParsedMethod>[
+          ParsedMethod(
+            name: 'load',
+            verb: 'GET',
+            path: '/items',
+            methodHeaders: const <String, String>{},
+            returnType: ParsedReturnType(
+              dartType: 'dynamic',
+              isVoid: false,
+              isDynamic: true,
+              isList: false,
+              isMap: false,
+            ),
+            parameters: const <ParsedParameter>[],
+            timeout: null,
+          ),
+        ],
+      ),
+    );
+
+    expect(source, contains('unused_field'));
+  });
+
   test('emits a runtime base URL override for each client instance', () {
     final String source = emitClient(
       ParsedClient(
@@ -207,8 +239,133 @@ void main() {
       ),
     );
 
-    expect(source, contains('RestPage<Item>.fromJson'));
+    expect(source, contains('invokePageRequest<Item>'));
+    expect(source, contains('RestPage<Item>.fromResponse'));
     expect(source, contains('dRest.decodeBody<Item>(item)'));
+  });
+
+  test('propagates an annotated CancelToken without serializing it', () {
+    final String source = emitClient(
+      ParsedClient(
+        className: 'TransferClient',
+        baseUrl: 'https://generated.example',
+        classPath: '',
+        classHeaders: const <String, String>{},
+        classTimeout: null,
+        methods: <ParsedMethod>[
+          ParsedMethod(
+            name: 'download',
+            verb: 'GET',
+            path: '/file',
+            methodHeaders: const <String, String>{},
+            returnType: ParsedReturnType(
+              dartType: 'List<int>',
+              isVoid: false,
+              isDynamic: false,
+              isList: true,
+              isMap: false,
+              innerType: 'int',
+            ),
+            parameters: <ParsedParameter>[
+              ParsedParameter(
+                name: 'cancelToken',
+                annotationName: null,
+                kind: ParamKind.cancel,
+                dartType: 'CancelToken?',
+                isRequired: false,
+                isNullable: true,
+                isNamed: true,
+              ),
+            ],
+            timeout: null,
+          ),
+        ],
+      ),
+    );
+
+    expect(source, contains('cancelToken: cancelToken'));
+    expect(source, isNot(contains('queryParameters')));
+    expect(source, isNot(contains("'cancelToken'")));
+  });
+
+  test('propagates an annotated transfer progress callback', () {
+    final String source = emitClient(
+      ParsedClient(
+        className: 'ProgressClient',
+        baseUrl: 'https://generated.example',
+        classPath: '',
+        classHeaders: const <String, String>{},
+        classTimeout: null,
+        methods: <ParsedMethod>[
+          ParsedMethod(
+            name: 'load',
+            verb: 'GET',
+            path: '/file',
+            methodHeaders: const <String, String>{},
+            returnType: ParsedReturnType(
+              dartType: 'List<int>',
+              isVoid: false,
+              isDynamic: false,
+              isList: true,
+              isMap: false,
+              innerType: 'int',
+            ),
+            parameters: <ParsedParameter>[
+              ParsedParameter(
+                name: 'onProgress',
+                annotationName: null,
+                kind: ParamKind.progress,
+                dartType: 'RestTransferProgressCallback?',
+                isRequired: false,
+                isNullable: true,
+                isNamed: true,
+              ),
+            ],
+            timeout: null,
+          ),
+        ],
+      ),
+    );
+
+    expect(source, contains('onProgress: onProgress'));
+    expect(source, isNot(contains("'onProgress'")));
+  });
+
+  test('uses response-aware page decoding when invalidating a mutation', () {
+    final String source = emitClient(
+      ParsedClient(
+        className: 'PageMutationClient',
+        baseUrl: 'https://generated.example',
+        classPath: '',
+        classHeaders: const <String, String>{},
+        classTimeout: null,
+        methods: <ParsedMethod>[
+          ParsedMethod(
+            name: 'refreshItems',
+            verb: 'POST',
+            path: '/items/refresh',
+            methodHeaders: const <String, String>{},
+            returnType: ParsedReturnType(
+              dartType: 'RestPage<Item>',
+              isVoid: false,
+              isDynamic: false,
+              isList: false,
+              isMap: false,
+              innerType: 'Item',
+              isPage: true,
+            ),
+            parameters: const <ParsedParameter>[],
+            timeout: null,
+            invalidationTags: const <String>['items'],
+          ),
+        ],
+      ),
+    );
+
+    expect(source, contains('final RestPage<Item> _result ='));
+    expect(source, contains('await invokePageRequest<Item>'));
+    expect(source, contains('RestPage<Item>.fromResponse'));
+    expect(source, contains('_queryCache.invalidate'));
   });
 
   test('emits multipart body for Part parameters', () {

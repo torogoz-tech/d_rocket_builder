@@ -5,9 +5,62 @@ All notable changes to `d_rocket_builder` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.0.0]
 
-Future changes will be listed here.
+* Added `JsonSchemaValidator`, `JsonSchemaValidationResult` and
+  `JsonSchemaValidationError` for path-aware contract checks covering required
+  fields, unknown properties, nullable `anyOf`, nested `$ref`, arrays, enums,
+  UUIDs, date-times and decimal values.
+* Added the `validate_json_schema_payload.dart` release-gate CLI, which emits a
+  machine-readable result and fails with a non-zero exit code for invalid
+  payloads.
+
+* Added `JsonSchemaImporter` and normalized `JsonSchemaDefinition` metadata for
+  importing JSON Schema 2020-12 object definitions, including nullable fields,
+  formats, enums and array item types.
+
+* The record registry now emits one typed `match<Union>` helper per
+  `@SerializableUnion`, with deterministic subtype callbacks and a clear
+  failure for unknown runtime subtypes.
+* Union subtype serializers now register against the annotated union root,
+  allowing `Serializer.fromDynamic<Union>(...)` to dispatch correctly when the
+  root and cases are declared in separate libraries.
+
+* `@WebSocketClient` and `@SseClient` now generate typed event methods and
+  extensions from their event-name lists. WebSocket payloads use an event /
+  payload envelope; SSE payloads use the event name and JSON data. Imported
+  event models are supported through the consumer library's existing imports.
+
+### Added
+
+* ORM code generation now preserves `@ForeignKey(onDelete: ...)` in the
+  generated `ColumnMeta`, including the default `noAction` policy.
+* ORM templates now emit valid empty column lists for primary-key-only
+  entities, resolve generated navigation metadata through the public registry,
+  and preserve enum-valued annotation arguments reliably.
+
+* REST codegen recognizes `@Cancel()` parameters and propagates the token to
+  `RestRequest` without serializing it.
+* REST codegen recognizes `@Progress()` parameters and propagates transfer
+  progress callbacks to `RestRequest`.
+
+* `@Serializable(deepCopy: true)` now generates typed recursive copy helpers
+  for collection fields and registered nested serializable models.
+* Added deterministic contract fingerprints, compatibility reports and a
+  breaking-change CLI gate for generated JSON/OpenAPI contract snapshots.
+* Added source-context diagnostics for invalid code-generation annotations.
+* Extended source-context diagnostics to form and realtime generators. Errors
+  now consistently include the source file, symbol, annotation and line/column
+  for invalid form bindings, validator types, realtime event names and missing
+  event models.
+* Added clean published-consumer generation fixtures to the compatibility CI.
+* Added `VersionedContract` to carry consumer-owned contract versions with
+  deterministic fingerprints.
+* The central registry now emits deterministic versioned transport manifests
+  for REST, SSE, WebSocket and Sync contracts from the existing annotations.
+
+The complete platform matrix and external pub.dev verification are maintained
+as separate release evidence for the coordinated package line.
 
 ## [2.7.0] — 2026-12-09
 
@@ -233,7 +286,7 @@ Future changes will be listed here.
   and integration with `@Serializable` and `@RestClient`, including generic
   field bindings, enum/format conversion and stable validation error codes.
 
-## [2.1.0] — Unreleased
+## [2.1.0]
 
 ### Fixed
 
@@ -952,10 +1005,10 @@ is a docstring clean-up after the v1.0.1 fixes.
   docstring** of `lib/d_rocket_builder.dart`.
   The docstring said "**five** build_runner
   builders" but the package actually ships
-  **seven** (the two extra — `realtime` and
+  **eight** (the two extra — `realtime` and
   `custom_lint` — were added later and not
   added to the numbered list in the docstring).
-  Fixed the count to "**seven**" and added the
+  Fixed the count to "**eight**" and added the
   two missing entries to the numbered list.
 * **Filled in the missing version numbers** in
   the historical paragraph. Three sentences
@@ -1016,10 +1069,10 @@ First stable release. `d_rocket_builder` is the
 `build_runner` codegen companion to
 [`d_rocket` 1.0.x](https://pub.dev/packages/d_rocket).
 
-It ships seven builders, wired in by adding
+It ships eight builders, wired in by adding
 `d_rocket_builder` as a `dev_dependency` and
 including a `build.yaml` (the
-[`d_rocket` docs](https://github.com/torogoz-tech/d_rocket/blob/main/packages/d_rocket/doc/01-overview.md)
+[`d_rocket` docs](https://github.com/torogoz-tech/d_rocket/blob/main/doc/01-overview.md)
 have the canonical template):
 
 | Builder | Output suffix | Purpose |

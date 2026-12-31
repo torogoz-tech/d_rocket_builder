@@ -46,8 +46,7 @@ class MigrationGenerator extends Generator {
       if (element is ClassElement) {
         if (element.metadata.annotations.any(
           (ElementAnnotation a) =>
-              a.computeConstantValue()?.type?.element?.name ==
-              'Table',
+              a.computeConstantValue()?.type?.element?.name == 'Table',
         )) {
           if (element.name != null) {
             entityClasses.add(element.name!);
@@ -58,8 +57,7 @@ class MigrationGenerator extends Generator {
       if (element is ExecutableElement) {
         if (element.metadata.annotations.any(
           (ElementAnnotation a) =>
-              a.computeConstantValue()?.type?.element?.name ==
-              'MigrationBase',
+              a.computeConstantValue()?.type?.element?.name == 'MigrationBase',
         )) {
           if (element.name != null) {
             migrations.add(element.name!);
@@ -123,7 +121,8 @@ class MigrationGenerator extends Generator {
     upCalls.writeln("    exec('PRAGMA foreign_keys = ON');");
     final StringBuffer downCalls = StringBuffer();
     for (final String cls in entityClasses.reversed) {
-      downCalls.writeln('    exec(\'DROP TABLE IF EXISTS \${_$cls.entityMeta.tableName}\');');
+      downCalls.writeln(
+          '    exec(\'DROP TABLE IF EXISTS \${_$cls.entityMeta.tableName}\');');
     }
     return '''
 class _\$$fnName extends MigrationBase {

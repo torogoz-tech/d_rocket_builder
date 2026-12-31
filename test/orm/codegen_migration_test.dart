@@ -18,6 +18,7 @@ class _InitialSchema extends MigrationBase {
     exec('CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT)');
     exec('CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT)');
   }
+
   @override
   void down(MigrationExecutor exec) {
     exec('DROP TABLE IF EXISTS books');
@@ -88,8 +89,7 @@ void main() {
   });
 
   group('Fase 5.4 — codegen migrations: d_rocket_builder', () {
-    test(
-        'the codegen exposes buildRocketMigration in d_rocket_builder.dart',
+    test('the codegen exposes buildRocketMigration in d_rocket_builder.dart',
         () {
       // The codegen is exposed as a top-level
       // builder. We can't directly call the

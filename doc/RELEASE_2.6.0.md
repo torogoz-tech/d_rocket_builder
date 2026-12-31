@@ -1,6 +1,6 @@
 # d_rocket_builder 2.6.0 — implementation status
 
-The local 2.6.0 candidate adds opt-in generated contracts while preserving the
+The 2.6.0 release adds opt-in generated contracts while preserving the
 output of existing annotations.
 
 ## Implemented

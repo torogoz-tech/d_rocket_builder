@@ -16,9 +16,10 @@ class CodegenDiagnostic {
     required String annotation,
     required String message,
   }) {
-    final libraryFragment = element.library?.firstFragment;
+    final fragment = element.firstFragment;
+    final libraryFragment = fragment.libraryFragment;
     final location = libraryFragment?.lineInfo.getLocation(
-      element.firstFragment.offset,
+      fragment.nameOffset ?? fragment.offset,
     );
     return CodegenDiagnostic(
       filePath: libraryFragment?.source.fullName ?? '<source>',
@@ -41,3 +42,14 @@ class CodegenDiagnostic {
   String toString() => '$message [$annotation $symbol at '
       '$filePath:$line:$column]';
 }
+
+String formatCodegenDiagnostic(
+  Element element, {
+  required String annotation,
+  required String message,
+}) =>
+    CodegenDiagnostic.fromElement(
+      element,
+      annotation: annotation,
+      message: message,
+    ).toString();

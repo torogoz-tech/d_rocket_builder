@@ -32,8 +32,7 @@ void main() {
       expect(ann.discriminator, 'root');
     });
 
-    test('a root meta has tph strategy + discriminator column + empty map',
-        () {
+    test('a root meta has tph strategy + discriminator column + empty map', () {
       // Simulate the codegen's output for a TPH root.
       final EntityMeta root = EntityMeta(
         tableName: 'animals',
@@ -205,8 +204,7 @@ void main() {
   });
 
   group('Fase 5.2.1 — codegen TPH: end-to-end smoke test', () {
-    test(
-        'a TPH root + 2 children can be wired together to read from the DB',
+    test('a TPH root + 2 children can be wired together to read from the DB',
         () {
       // This is a simplified end-to-end test (we
       // don't go through the actual codegen — we

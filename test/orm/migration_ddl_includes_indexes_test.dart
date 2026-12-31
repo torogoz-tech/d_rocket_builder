@@ -111,6 +111,7 @@ void main() {
         isForeignKey: true,
         foreignTable: 'authors',
         foreignColumn: 'id',
+        onDelete: OnDeleteAction.cascade,
       );
       final EntityMeta meta = EntityMeta(
         tableName: 'books',
@@ -123,6 +124,7 @@ void main() {
       );
       final String ddl = meta.createTableDdl();
       expect(ddl, contains('REFERENCES authors(id)'));
+      expect(ddl, contains('ON DELETE CASCADE'));
     });
 
     test(
@@ -170,8 +172,7 @@ void main() {
   group(
       'codegen migration template — source-level checks '
       '(regression net for the auto-emit fix)', () {
-    test('migration_generator.dart emits createIndexStatements in up()',
-        () {
+    test('migration_generator.dart emits createIndexStatements in up()', () {
       // The codegen template must include
       // `createIndexStatements()` per entity, or the
       // bug we just fixed (auto-generated migrations

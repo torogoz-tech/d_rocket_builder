@@ -1,6 +1,6 @@
 /// 🚀 d_rocket_builder — build_runner codegen for d_rocket.
 ///
-/// This package provides **seven** build_runner builders that
+/// This package provides **eight** build_runner builders that
 /// together wire up the d_rocket framework:
 ///
 /// 1. `d_rocket_builder:record` (a `PartBuilder` with the
@@ -101,7 +101,21 @@ export 'src/rest/openapi_document.dart';
 export 'src/rest/openapi_exporter.dart';
 export 'src/rest/openapi_endpoint.dart';
 export 'src/rest/openapi_importer.dart';
+export 'src/rest/json_schema_definition.dart';
+export 'src/rest/json_schema_importer.dart';
+export 'src/rest/json_schema_property.dart';
 export 'src/shared/codegen_diagnostic.dart';
+export 'src/contracts/contract_change.dart';
+export 'src/contracts/contract_change_kind.dart';
+export 'src/contracts/contract_compatibility_checker.dart';
+export 'src/contracts/contract_compatibility_report.dart';
+export 'src/contracts/contract_fingerprint.dart';
+export 'src/contracts/versioned_contract.dart';
+export 'src/contracts/transport_contract_emitter.dart';
+export 'src/contracts/transport_contract_source.dart';
+export 'src/contracts/json_schema_validation_error.dart';
+export 'src/contracts/json_schema_validation_result.dart';
+export 'src/contracts/json_schema_validator.dart';
 
 /// Builder factory for `d_rocket_builder:record`.
 ///
@@ -206,8 +220,8 @@ Builder buildRocketMigration(BuilderOptions options) {
 /// `.d_rocket_realtime.g.dart` suffix. Walks
 /// `@WebSocketClient` and `@SseClient` abstract
 /// classes and emits a `_$[ClassName]` that extends
-/// [IOWebSocketClient] / [HttpSseClient] with the
-/// URL + headers baked in.
+/// the runtime WebSocket/SSE client implementations with
+/// the URL + headers baked in.
 Builder buildRealtime(BuilderOptions options) {
   return PartBuilder(
     <Generator>[

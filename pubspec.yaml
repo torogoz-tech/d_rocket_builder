@@ -1,6 +1,6 @@
 name: d_rocket_builder
 description: build_runner code generation for d_rocket serializers, REST clients, ORM metadata, migrations, realtime clients, and model-driven forms.
-version: 2.7.0
+version: 3.0.0
 
 repository: https://github.com/torogoz-tech/d_rocket_builder
 homepage: https://github.com/torogoz-tech/d_rocket_builder
@@ -25,8 +25,8 @@ platforms:
   windows:
 
 dependencies:
-  d_rocket: ^2.7.0
-  d_rocket_lints: ^2.7.0
+  d_rocket: ^3.0.0
+  d_rocket_lints: ^3.0.0
   # 2.4.1 — pinned Analyzer 13.0.0 in
   # lockstep with `d_rocket_lints` and
   # analysis_server_plugin 0.3.15.

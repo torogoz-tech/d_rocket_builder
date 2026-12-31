@@ -19,8 +19,7 @@ void main() {
       expect(ann.children!['cat'], 'Cat');
     });
 
-    test('@Table(children: {}) is a valid TPH root (no children yet)',
-        () {
+    test('@Table(children: {}) is a valid TPH root (no children yet)', () {
       const Table ann = Table(
         inheritance: InheritanceStrategy.tph,
         children: <String, String>{},
@@ -36,7 +35,8 @@ void main() {
       );
       expect(ann.inheritance, InheritanceStrategy.tph);
       expect(ann.discriminator, isNull,
-          reason: 'the .tph constructor sets `inheritance`, not `discriminator`');
+          reason:
+              'the .tph constructor sets `inheritance`, not `discriminator`');
       expect(ann.children, isNotNull);
       expect(ann.children!.keys, containsAll(<String>['dog', 'cat']));
     });
@@ -47,8 +47,12 @@ void main() {
       // re-exported from `entity_meta.dart` so the
       // user can write `InheritanceStrategy.tph`
       // directly.
-      expect(InheritanceStrategy.values,
-          containsAll(<InheritanceStrategy>[InheritanceStrategy.none, InheritanceStrategy.tph]));
+      expect(
+          InheritanceStrategy.values,
+          containsAll(<InheritanceStrategy>[
+            InheritanceStrategy.none,
+            InheritanceStrategy.tph
+          ]));
     });
 
     test('default @Table is non-TPH (backwards compatible)', () {
@@ -188,8 +192,7 @@ void main() {
   });
 
   group('Fase 5.2.2 — codegen TPH: backwards compat with Fase 5.2.1', () {
-    test('@Table(discriminator: "root") still works (Fase 5.2.1 form)',
-        () {
+    test('@Table(discriminator: "root") still works (Fase 5.2.1 form)', () {
       const Table ann = Table(discriminator: 'root');
       expect(ann.discriminator, 'root');
       expect(ann.inheritance, InheritanceStrategy.none,
