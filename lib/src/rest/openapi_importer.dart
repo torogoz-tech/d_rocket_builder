@@ -14,20 +14,29 @@ class OpenApiImporter {
       if (rawItem is! Map<String, Object?>) continue;
       for (final MapEntry<String, Object?> operation in rawItem.entries) {
         if (!_methods.contains(operation.key.toLowerCase())) continue;
-        final String? operationId = operation.value is Map<String, Object?>
-            ? (operation.value! as Map<String, Object?>)['operationId']
-                as String?
-            : null;
+        final Map<String, Object?> operationValue =
+            _asStringObjectMap(operation.value);
         result.add(
           OpenApiEndpoint(
             path: path.key,
             method: operation.key.toUpperCase(),
-            operationId: operationId,
+            operationId: operationValue['operationId'] as String?,
+            operation: operationValue,
           ),
         );
       }
     }
     return List<OpenApiEndpoint>.unmodifiable(result);
+  }
+
+  Map<String, Object?> _asStringObjectMap(Object? value) {
+    if (value is! Map<Object?, Object?>) {
+      return const <String, Object?>{};
+    }
+    return <String, Object?>{
+      for (final MapEntry<Object?, Object?> entry in value.entries)
+        if (entry.key is String) entry.key! as String: entry.value,
+    };
   }
 }
 

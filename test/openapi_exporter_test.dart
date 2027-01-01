@@ -122,5 +122,6 @@ void main() {
     expect(endpoints, hasLength(1));
     expect(endpoints.single.method, 'GET');
     expect(endpoints.single.operationId, 'listItems');
+    expect(endpoints.single.operation['operationId'], 'listItems');
   });
 }

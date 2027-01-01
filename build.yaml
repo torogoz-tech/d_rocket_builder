@@ -1,6 +1,6 @@
 # build.yaml for d_rocket_builder
 #
-# Registers seven builders that together wire up d_rocket:
+# Registers eight builders that together wire up d_rocket:
 #
 #   d_rocket_builder:record            ->  *.g.dart                       (per-file, PartBuilder, default suffix)
 #   d_rocket_builder:serializer        ->  *.d_rocket_serializer.g.dart   (per-file, PartBuilder, Fase B suffix)
@@ -8,6 +8,8 @@
 #   d_rocket_builder:rocket_table      ->  *.d_rocket_orm.g.dart          (per-file, PartBuilder, Fase 3 suffix)
 #   d_rocket_builder:form              ->  *.d_rocket_form.g.dart         (per-file, PartBuilder, forms suffix)
 #   d_rocket_builder:record_registry   ->  d_rocket_registry.g.dart       (per-package, LibraryBuilder)
+#   d_rocket_builder:rocket_migration  ->  *.d_rocket_migration.g.dart    (per-file, PartBuilder)
+#   d_rocket_builder:realtime          ->  *.d_rocket_realtime.g.dart     (per-file, PartBuilder)
 #
 # The six per-file builders use **distinct** `PartBuilder`
 # suffixes so a single Dart file can freely mix `extends Record`

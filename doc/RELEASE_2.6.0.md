@@ -33,8 +33,9 @@ The builder intentionally pins `analyzer` to `13.0.0` for the supported
 codegen toolchain. Pub's dry-run reports that exact pin as a warning; changing
 it would violate the repository's dependency compatibility policy.
 
-## Remaining 2.6.0 work
+## Historical 2.6.0 note
 
-A published-package compatibility matrix remains tracked work. OpenAPI
-currently imports/exports endpoint metadata and does not yet generate complete
-Dart clients from arbitrary schemas.
+A published-package compatibility matrix belongs to the release audit. OpenAPI
+3.1 export and metadata-preserving endpoint import are shipped. Complete
+annotated Dart generation from arbitrary schemas remains a future feature,
+because naming and constructor policy cannot be inferred safely for every API.
