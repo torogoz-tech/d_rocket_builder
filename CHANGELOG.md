@@ -5,6 +5,15 @@ All notable changes to `d_rocket_builder` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.3]
+
+### Fixed
+
+* Omit null query parameters in generated REST clients. Preserve empty strings and use enum names for supplied values.
+* Read SQLite booleans from native booleans or integer 0 and 1. Reject other values and preserve nullable columns.
+* Encode annotated models inside collections through the serializer registry, including models with extension methods.
+* Use `d_rocket ^3.0.3` and regenerate with `dart run build_runner build`.
+
 ## [3.0.2]
 
 ### Fixed

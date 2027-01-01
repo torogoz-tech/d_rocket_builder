@@ -137,9 +137,9 @@ void _emitMethod(
     buffer.writeln('    final Map<String, String> _query = <String, String>{');
     for (final ParsedParameter p in queryParams) {
       final String key = p.annotationName ?? p.name;
-      buffer.writeln(
-        "      '$key': ${p.isEnum ? _enumValueExpression(p) : '${p.name}.toString()'},",
-      );
+      final guard = p.isNullable ? 'if (${p.name} != null) ' : '';
+      final value = p.isEnum ? '${p.name}.name' : '${p.name}.toString()';
+      buffer.writeln("      $guard'${_escape(key)}': $value,");
     }
     buffer.writeln('    };');
     queryParamsValue = '_query';

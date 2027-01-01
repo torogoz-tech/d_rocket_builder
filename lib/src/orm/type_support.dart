@@ -55,7 +55,10 @@ String emitOrmRowValue({
     'int' => 'Serializer.decodeInt($rawExpression)',
     'double' => '($rawExpression as num).toDouble()',
     'num' => '$rawExpression as num',
-    'bool' => '$rawExpression as bool',
+    'bool' => '(switch ($rawExpression) {'
+        'bool value => value, int value when value == 1 => true, '
+        'int value when value == 0 => false, '
+        "_ => throw FormatException('Invalid boolean column $fieldName')})",
     _ => '$rawExpression as $baseTypeName',
   };
 

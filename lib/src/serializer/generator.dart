@@ -1410,6 +1410,10 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
         type.element?.name == 'dynamic') {
       return expr;
     }
+    // A raw collection erases the static type needed for extension dispatch.
+    if (type is InterfaceType && _hasSerializableAnnotation(type.element)) {
+      return 'Serializer.encodeDynamic($expr)';
+    }
     return '$expr.toJson()';
   }
 
