@@ -57,10 +57,10 @@ main dependencies — it never ships with the app):
 
 ```yaml
 dependencies:
-  d_rocket: ^3.0.0
+  d_rocket: ^3.0.2
 
 dev_dependencies:
-  d_rocket_builder: ^3.0.0
+  d_rocket_builder: ^3.0.2
   build_runner: ^2.4.13
 ```
 
@@ -90,11 +90,11 @@ environment:
   flutter: ">=3.10.0"
 
 dependencies:
-  d_rocket: ^3.0.0
-  d_rocket_engine_sqlite: ^3.0.0
+  d_rocket: ^3.0.2
+  d_rocket_engine_sqlite: ^3.0.2
 
 dev_dependencies:
-  d_rocket_builder: ^3.0.0
+  d_rocket_builder: ^3.0.2
   build_runner: ^2.4.13
 ```
 

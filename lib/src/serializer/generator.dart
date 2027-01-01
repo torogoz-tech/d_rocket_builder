@@ -1030,10 +1030,11 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
         toExpr =
             "$fieldName == null ? null : ($fieldName as Duration).inMicroseconds";
         fromExpr =
-            "json['$jsonKey'] == null ? null : Duration(microseconds: (json['$jsonKey'] as num).toInt())";
+            "json['$jsonKey'] == null ? null : Duration(microseconds: Serializer.decodeInt(json['$jsonKey']))";
       } else {
         toExpr = '$fieldName.inMicroseconds';
-        fromExpr = "Duration(microseconds: (json['$jsonKey'] as num).toInt())";
+        fromExpr =
+            "Duration(microseconds: Serializer.decodeInt(json['$jsonKey']))";
       }
     } else if (type.element?.kind == ElementKind.ENUM) {
       toExpr = _enumToJsonExpr(fieldName, typeStr, useEnumIndex);
@@ -1047,8 +1048,8 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
     } else if (type.isDartCoreInt) {
       toExpr = fieldName;
       fromExpr = typeStr.endsWith('?')
-          ? "json['$jsonKey'] == null ? null : (json['$jsonKey'] as num).toInt()"
-          : "(json['$jsonKey'] as num).toInt()";
+          ? "json['$jsonKey'] == null ? null : Serializer.decodeInt(json['$jsonKey'])"
+          : "Serializer.decodeInt(json['$jsonKey'])";
     } else if (type.isDartCoreDouble) {
       toExpr = fieldName;
       fromExpr = typeStr.endsWith('?')
@@ -1162,12 +1163,12 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
     if (useEnumIndex) {
       if (nullable && unknownEnumValue == null) {
         return "(() { final Object? _raw = $valueExpr; if (_raw == null) "
-            'return null; final int _i = (_raw as num).toInt(); '
+            'return null; final int _i = Serializer.decodeInt(_raw); '
             'if (_i < 0 || _i >= $enumType.values.length) return null; '
             'return $enumType.values[_i]; })()';
       }
       final String parsed =
-          "(() { final int _i = ($valueExpr as num).toInt(); if (_i < 0 || _i >= $enumType.values.length) return $unknownExpr; return $enumType.values[_i]; })()";
+          "(() { final int _i = Serializer.decodeInt($valueExpr); if (_i < 0 || _i >= $enumType.values.length) return $unknownExpr; return $enumType.values[_i]; })()";
       return nullable ? "$valueExpr == null ? null : $parsed" : parsed;
     }
 
@@ -1454,7 +1455,7 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
     if (type.element?.name == 'Uri') return 'Uri.parse($expr as String)';
     if (type.element?.name == 'BigInt') return 'BigInt.parse($expr as String)';
     if (type.element?.name == 'Duration') {
-      return 'Duration(microseconds: ($expr as num).toInt())';
+      return 'Duration(microseconds: Serializer.decodeInt($expr))';
     }
     if (type.element?.kind == ElementKind.ENUM) {
       return _enumFromJsonExpr(
@@ -1465,7 +1466,7 @@ ${converterBindings.isEmpty ? '' : '  $converterBindings\n'}
         nullable: typeStr.endsWith('?'),
       );
     }
-    if (type.isDartCoreInt) return '($expr as num).toInt()';
+    if (type.isDartCoreInt) return 'Serializer.decodeInt($expr)';
     if (type.isDartCoreDouble) return '($expr as num).toDouble()';
     if (type.isDartCoreString ||
         type.isDartCoreBool ||

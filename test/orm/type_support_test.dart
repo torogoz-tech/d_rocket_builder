@@ -3,6 +3,20 @@ import 'package:test/test.dart';
 
 void main() {
   group('ORM generated type support', () {
+    test('generated integer readers validate exactness without redundant casts',
+        () {
+      for (final nullable in [true, false]) {
+        final expression = emitOrmRowValue(
+            rawExpression: "r['cents']",
+            typeName: nullable ? 'int?' : 'int',
+            fieldName: 'cents',
+            nullable: nullable);
+        expect(expression, contains("Serializer.decodeInt(r['cents'])"));
+        expect(expression, isNot(contains('as int')));
+        expect(expression, isNot(contains('toInt()')));
+      }
+    });
+
     test('nullable type names can be emitted as Type literals', () {
       expect(nonNullableTypeName('String?'), 'String');
       expect(nonNullableTypeName('DateTime?'), 'DateTime');

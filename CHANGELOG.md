@@ -5,6 +5,14 @@ All notable changes to `d_rocket_builder` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2]
+
+### Fixed
+
+* Generate exact integer decoding for JSON and ORM readers. Integral doubles remain valid. Fractional values now produce conversion errors instead of silently losing precision.
+* Remove redundant casts from generated ORM field readers while preserving nullable values.
+* Requires `d_rocket ^3.0.2`. Run `dart run build_runner build` after upgrading.
+
 ## [3.0.1]
 
 ### Maintenance

@@ -46,13 +46,13 @@ String emitOrmRowValue({
       'candidate.name == ($rawExpression as String), '
       'orElse: () => $unknownEnumExpression)';
   final String dateExpression =
-      '($rawExpression is DateTime ? $rawExpression : '
+      '($rawExpression is DateTime ? $rawExpression as DateTime : '
       'DateTime.parse($rawExpression as String))';
 
   final String valueExpression = switch (baseTypeName) {
     _ when isEnum => enumExpression,
     'DateTime' => dateExpression,
-    'int' => '($rawExpression as num).toInt()',
+    'int' => 'Serializer.decodeInt($rawExpression)',
     'double' => '($rawExpression as num).toDouble()',
     'num' => '$rawExpression as num',
     'bool' => '$rawExpression as bool',
@@ -60,7 +60,7 @@ String emitOrmRowValue({
   };
 
   if (nullable) {
-    return '($rawExpression == null ? null : $valueExpression) as $typeName';
+    return '($rawExpression == null ? null : $valueExpression)';
   }
 
   final String? legacyFallback = switch (baseTypeName) {
@@ -71,14 +71,13 @@ String emitOrmRowValue({
     _ => null,
   };
   if (legacyFallback != null) {
-    return '($rawExpression == null ? $legacyFallback : $valueExpression) '
-        'as $baseTypeName';
+    return '($rawExpression == null ? $legacyFallback : $valueExpression)';
   }
 
   return '($rawExpression == null '
       '? throw StateError(\'Column $fieldName is NULL but the Dart field is '
       'non-nullable\') '
-      ': $valueExpression) as $baseTypeName';
+      ': $valueExpression)';
 }
 
 /// Emits the value conversion used by generated ORM `readColumn` closures.
